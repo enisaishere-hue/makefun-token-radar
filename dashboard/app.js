@@ -247,6 +247,51 @@
     );
   }
 
+  // The hero answers the first question a reader asks of the board: why is #1 first?
+  // It is data, not copy: every number comes from the same rows the table ranks, and
+  // selecting a hero card opens that protocol's detail drawer, exactly like a table row.
+  function heroStrip() {
+    var top = RADAR.rows.slice(0, 3);
+    if (top.length === 0) return null;
+    var first = top[0];
+    var nets = first.chains ? first.chains.length : 0;
+    var reason = 'The largest TVL on the board (' + money(first.tvl_usd) + ') across ' + nets +
+      (nets === 1 ? ' chain' : ' chains') + ', ' + ageLabel(first.age_days) +
+      ' with no token. The model values it at ' + money(first.implied_value_usd) +
+      ' — the highest of ' + RADAR.board_size +
+      ' — because size, age, and breadth all count, not one number alone.';
+    var side = top.slice(1).map(function (r) {
+      return node('div', {
+        class: 'hero-card', role: 'button', tabindex: '0',
+        onclick: function () { showDetail(r.slug); },
+        onkeydown: function (e) { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); showDetail(r.slug); } }
+      },
+        node('div', { class: 'hero-label', text: '#' + r.rank + ' ' + r.name.toUpperCase() }),
+        node('div', { class: 'hero-value', text: money(r.implied_value_usd) }),
+        node('div', { class: 'sub', text: money(r.tvl_usd) + ' TVL · ' + pct(r.change_7d) + ' 7d' })
+      );
+    });
+    return node('section', { class: 'hero', 'aria-label': 'Why the top protocol ranks first' },
+      node('div', {
+        class: 'hero-main', role: 'button', tabindex: '0',
+        onclick: function () { showDetail(first.slug); },
+        onkeydown: function (e) { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); showDetail(first.slug); } }
+      },
+        node('div', { class: 'hero-label', text: 'Why #1 — top pick' }),
+        node('h2', { text: first.name + ' — ' + money(first.implied_value_usd) }),
+        node('p', { text: reason }),
+        node('div', { class: 'hero-chips' },
+          node('span', { class: 'chip', text: 'TVL ' + money(first.tvl_usd) }),
+          node('span', { class: 'chip', text: nets + (nets === 1 ? ' chain' : ' chains') }),
+          node('span', { class: 'chip', text: '7d ' + pct(first.change_7d) }),
+          node('span', { class: 'chip', text: 'Age ' + ageLabel(first.age_days) })
+        )
+      ),
+      node('div', { class: 'hero-side' }, side),
+      node('p', { class: 'hero-model sub', text: 'Model ' + RADAR.model_version + ': one function scores all ' + RADAR.board_size + ' rows — the number here is the same number board.json carries.' })
+    );
+  }
+
   function dropdown(id, label, options, value, onChange) {
     var select = node('select', { id: id, 'aria-label': label },
       options.map(function (o) { return node('option', { value: o[0], text: o[1], selected: o[0] === value ? 'selected' : null }); })
@@ -429,6 +474,7 @@
     shell.appendChild(topBar());
     shell.appendChild(intro());
     shell.appendChild(statStrip());
+    shell.appendChild(heroStrip());
     shell.appendChild(filterBar());
     shell.appendChild(ui.view === 'pre-token' ? boardView() : liveView());
     if (ui.view === 'pre-token') shell.appendChild(howPanel());
